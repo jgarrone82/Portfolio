@@ -40,8 +40,8 @@ describe('contactSchema', () => {
   });
 
   it('honeypot field (website) is optional and passes when omitted', () => {
-    const { website: _w, ...withoutHoneypot } = { ...validData, website: undefined };
-    const result = contactSchema.safeParse(withoutHoneypot);
+    expect(validData).not.toHaveProperty('website');
+    const result = contactSchema.safeParse(validData);
     expect(result.success).toBe(true);
   });
 

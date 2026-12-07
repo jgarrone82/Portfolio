@@ -9,10 +9,12 @@ vi.mock('@/src/lib/resend', () => ({
   },
 }));
 
+import { NextRequest } from 'next/server';
 import { POST } from '@/src/app/api/contact/route';
 import { resend } from '@/src/lib/resend';
 
 const mockResendSend = vi.mocked(resend.emails.send);
+type ResendSendResult = Awaited<ReturnType<typeof resend.emails.send>>;
 
 const validBody = {
   name: 'Jorge Garrone',
@@ -21,8 +23,8 @@ const validBody = {
   message: 'This is a test message with enough characters.',
 };
 
-function makeRequest(body: unknown): Request {
-  return new Request('http://localhost/api/contact', {
+function makeRequest(body: unknown): NextRequest {
+  return new NextRequest('http://localhost/api/contact', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -39,7 +41,7 @@ beforeEach(() => {
 describe('POST /api/contact', () => {
   it('returns 200 silently when honeypot field (website) is filled', async () => {
     const req = makeRequest({ ...validBody, website: 'https://bot.example.com' });
-    const res = await POST(req as any);
+    const res = await POST(req);
     const json = await res.json();
 
     expect(res.status).toBe(200);
@@ -50,7 +52,7 @@ describe('POST /api/contact', () => {
 
   it('returns 400 with validation errors when data is invalid', async () => {
     const req = makeRequest({ name: 'A', email: 'bad-email', subject: '', message: 'short' });
-    const res = await POST(req as any);
+    const res = await POST(req);
     const json = await res.json();
 
     expect(res.status).toBe(400);
@@ -60,10 +62,10 @@ describe('POST /api/contact', () => {
   });
 
   it('returns 200 with success message when data is valid and Resend succeeds', async () => {
-    mockResendSend.mockResolvedValueOnce({ data: { id: 'email-id-123' }, error: null } as any);
+    mockResendSend.mockResolvedValueOnce({ data: { id: 'email-id-123' }, error: null } as ResendSendResult);
 
     const req = makeRequest(validBody);
-    const res = await POST(req as any);
+    const res = await POST(req);
     const json = await res.json();
 
     expect(res.status).toBe(200);
@@ -76,10 +78,10 @@ describe('POST /api/contact', () => {
     mockResendSend.mockResolvedValueOnce({
       data: null,
       error: { name: 'validation_error', message: 'API key is invalid', statusCode: 401 },
-    } as any);
+    } as ResendSendResult);
 
     const req = makeRequest(validBody);
-    const res = await POST(req as any);
+    const res = await POST(req);
     const json = await res.json();
 
     expect(res.status).toBe(500);
@@ -91,7 +93,7 @@ describe('POST /api/contact', () => {
     vi.stubEnv('RESEND_API_KEY', '');
 
     const req = makeRequest(validBody);
-    const res = await POST(req as any);
+    const res = await POST(req);
     const json = await res.json();
 
     expect(res.status).toBe(500);
